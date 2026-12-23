@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WHITE ROOM</title>
+<meta name="claude:search" content="WHITE ROOM is a daily task and habit tracker. Add, edit, delete and tick off tasks, and follow this week's progress bars. Dark Material-style design.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Roboto:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#0e1013;--card:#181b20;--card2:#22262d;--line:#2f343d;--text:#eef0f3;--mut:#949ba7;--acc:#ff9f1c;--on:#171000;--bad:#ff6b6b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Roboto,system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:20px 14px 110px}
+h1,h2{font-family:Oswald,Impact,sans-serif;text-transform:uppercase;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.brand{font:700 13px Oswald,sans-serif;letter-spacing:.5em;color:var(--acc)}
+h1{font-size:clamp(28px,7vw,42px);letter-spacing:.02em;margin:2px 0 16px}
+.hero,.card{background:var(--card);border-radius:16px;box-shadow:0 2px 4px #0006,0 8px 24px #0004}
+.hero{display:flex;gap:18px;align-items:center;padding:18px;border-left:4px solid var(--acc)}
+.ring{--p:0;flex:none;width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--card2) 0);display:grid;place-items:center}
+.ring b{width:76px;height:76px;border-radius:50%;background:var(--card);display:grid;place-items:center;font:700 22px Oswald,sans-serif}
+.stats{flex:1;min-width:0}.mut{color:var(--mut);font-size:13px}
+.bar{height:8px;border-radius:8px;background:var(--card2);overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:8px;transition:width .35s}
+</style>
+<div class="brand">WHITE ROOM</div>
+<h1 id="date"></h1>
+<section class="hero" aria-live="polite">
+  <div class="ring" id="ring"><b id="pct">0%</b></div>
+  <div class="stats">
+    <div><strong id="today">No tasks yet</strong></div>
+    <div class="mut">Check marks reset at midnight</div>
+    <div class="mut" id="weekTxt" style="margin-top:10px">Week 0%</div>
+    <div class="bar"><i id="weekBar" style="width:0"></i></div>
+  </div>
+</section>
+
+<style>
+h2{font-size:18px;letter-spacing:.12em;margin:26px 0 10px}
+.task{display:flex;align-items:center;gap:10px;padding:10px 8px 10px 12px;margin-bottom:8px}
+.check{flex:none;width:30px;height:30px;border-radius:9px;border:2px solid var(--mut);font-weight:700}
+.check[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.name{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:500}
+.name small{display:block;color:var(--mut);font-weight:400}
+.done .name span{text-decoration:line-through;color:var(--mut)}
+.icon{width:38px;height:38px;border-radius:50%;color:var(--mut);flex:none}
+.icon:hover{background:var(--card2);color:var(--text)}
+.empty{padding:22px;text-align:center}
+.chip{background:var(--card2);border-radius:20px;padding:7px 14px;margin:10px 4px 0}
+</style>
+<h2>Today</h2>
+<div id="list"></div>
+
+<style>
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border-radius:14px;padding:5px}
+.tabs button{padding:10px;border-radius:10px;font-weight:700;color:var(--mut)}
+.tabs button[aria-selected=true]{background:var(--acc);color:var(--on)}
+.panel{padding:14px;margin-top:10px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.day{padding:8px 0;border-radius:10px;background:var(--card2);font-size:12px;color:var(--mut)}
+.day b{display:block;font-size:15px;color:var(--text)}
+.day[aria-pressed=true]{background:var(--acc);color:var(--on)}.day[aria-pressed=true] b{color:var(--on)}
+.day.now{box-shadow:0 0 0 2px var(--text) inset}
+.day:disabled{opacity:.35;cursor:default}
+h3{font:700 13px Oswald,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:18px 0 6px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;margin-bottom:6px;border-radius:10px;background:var(--card2);overflow-wrap:anywhere}
+.item span:first-child{min-width:0}
+.ok{color:#5fd38d}.no{color:var(--bad)}
+.habit{margin:12px 0}
+.row{display:flex;justify-content:space-between;gap:10px}.row span:first-child{overflow-wrap:anywhere;min-width:0}
+</style>
+<h2>This week</h2>
+<div class="mut" id="range" style="margin:-6px 0 10px"></div>
+<div class="tabs" role="tablist">
+  <button role="tab" id="tabDays" data-act="tab" data-tab="days">Days</button>
+  <button role="tab" id="tabReport" data-act="tab" data-tab="report">Weekly report</button>
+</div>
+<div class="card panel" id="week" role="tabpanel"></div>
+<p class="mut">On Monday, last week's records are permanently deleted. Your tasks stay. Data is saved in this browser only.</p>
+<p class="mut" id="warn" style="color:var(--bad)" hidden></p>
+</main>
+
+<style>
+.fab{position:fixed;right:18px;bottom:18px;background:var(--acc);color:var(--on);border-radius:18px;padding:16px 22px;font-weight:700;box-shadow:0 6px 20px #000a}
+dialog{width:min(92vw,400px);border:0;border-radius:20px;background:var(--card);color:var(--text);padding:22px}
+dialog::backdrop{background:#000a}
+label{display:block;margin-top:14px;font-size:13px;color:var(--mut)}
+input,select{width:100%;margin-top:4px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text)}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.btn{padding:10px 18px;border-radius:10px;font-weight:700;color:var(--acc)}
+.btn.fill{background:var(--acc);color:var(--on)}
+.snack{position:fixed;left:14px;bottom:90px;right:14px;max-width:420px;margin:auto;background:#eef0f3;color:#111;border-radius:12px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center}
+.snack[hidden]{display:none}.snack button{font-weight:700;color:#9a5500}
+</style>
+<button class="fab" id="add">＋ New task</button>
+<dialog id="dlg">
+  <form id="form">
+    <h2 id="dlgTitle" style="margin:0">New task</h2>
+    <label>Task name<input id="fName" maxlength="80" required autocomplete="off"></label>
+    <label>Category<select id="fCat"><option>Body</option><option>Mind</option><option>Work</option><option>Discipline</option></select></label>
+    <div class="actions"><button type="button" class="btn" id="cancel">Cancel</button><button class="btn fill">Save</button></div>
+  </form>
+</dialog>
+<div class="snack" id="snack" role="status" hidden><span>Task deleted</span><button id="undo">UNDO</button></div>
+
+<script>
+const KEY='whiteroom.v1',$=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let state={tasks:[],done:{}},shown='',editing=null,removed=null,timer,tab='days',picked='';
+
+function weekDays(){
+  const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);
+  return Array.from({length:7},(_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return x});
+}
+function warn(m){$('warn').textContent=m;$('warn').hidden=false}
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.tasks))state={tasks:s.tasks,done:s.done||{}}}
+  catch(e){warn('Saved data could not be read in this browser.')}
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(state))}
+  catch(e){warn('This browser is blocking storage, so changes will be lost on reload.')}
+}
+function prune(){
+  const start=iso(weekDays()[0]);let changed=false;
+  for(const k in state.done)if(k<start){delete state.done[k];changed=true}
+  if(changed)save();
+}
+const isDone=(day,id)=>!!state.done[day]?.[id];
+function toggle(day,id){
+  const d=state.done[day]||(state.done[day]={});
+  d[id]?delete d[id]:d[id]=1;save();render();
+}
+const made=t=>iso(new Date(parseInt(t.id.slice(0,-4),36)));
+const counts=(t,day)=>day>=made(t)||isDone(day,t.id);
+function dayView(days,today){
+  const bar='<div class="days">'+days.map(d=>{
+    const k=iso(d),w=d.toLocaleDateString('en-GB',{weekday:'short'});
+    return `<button class="day${k===today?' now':''}" data-act="pick" data-day="${k}" aria-pressed="${k===picked}" ${k>today?'disabled':''}>${w}<b>${d.getDate()}</b></button>`}).join('')+'</div>';
+  const list=state.tasks.filter(t=>counts(t,picked));
+  const item=(t,on)=>`<button class="item" data-act="day" data-id="${t.id}" data-day="${picked}" aria-pressed="${on}"><span>${esc(t.name)}</span><span class="${on?'ok':'mut'}">${on?'✓ Done':'Mark done'}</span></button>`;
+  const done=list.filter(t=>isDone(picked,t.id)),left=list.filter(t=>!isDone(picked,t.id));
+  const title=new Date(picked+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
+  return bar+`<h3>${title} · Completed (${done.length})</h3>`+(done.map(t=>item(t,true)).join('')||'<div class="mut">Nothing completed.</div>')
+    +(left.length?`<h3>${picked===today?'Still pending':'Skipped'} (${left.length})</h3>`+left.map(t=>item(t,false)).join(''):'');
+}
+function reportView(days,today){
+  const keys=days.map(iso).filter(k=>k<=today);
+  const rows=state.tasks.map(t=>{
+    // today only counts once it is ticked: it is not skipped yet
+    const ks=keys.filter(k=>counts(t,k)&&(k<today||isDone(k,t.id)));
+    const hit=a=>a.filter(k=>isDone(k,t.id)).length;
+    const rate=a=>hit(a)/a.length,mid=Math.floor(ks.length/2);
+    return {name:esc(t.name),n:ks.length,done:hit(ks),miss:ks.length-hit(ks),pct:ks.length?Math.round(rate(ks)*100):0,
+      up:ks.length>1&&rate(ks.slice(mid))>rate(ks.slice(0,mid))};
+  }).filter(r=>r.n);
+  if(!rows.length)return '<div class="mut">Your report appears once you complete a task.</div>';
+  const done=rows.reduce((a,r)=>a+r.done,0),miss=rows.reduce((a,r)=>a+r.miss,0),p=Math.round(done/(done+miss)*100);
+  const list=(title,arr,cls,text,none)=>`<h3>${title}</h3>`+(arr.map(r=>`<div class="item"><span>${r.name}</span><span class="${cls}">${text(r)}</span></div>`).join('')||`<div class="mut">${none}</div>`);
+  return `<div class="row"><strong>Score so far</strong><strong>${p}%</strong></div><div class="bar"><i style="width:${p}%"></i></div>
+    <div class="mut"><span class="ok">${done} completed</span> · <span class="no">${miss} skipped</span></div>
+    <h3>Progress by task</h3>`+rows.map(r=>`<div class="habit"><div class="row"><span>${r.name}</span><span class="mut">${r.done}/${r.n} days · ${r.pct}%</span></div><div class="bar"><i style="width:${r.pct}%"></i></div></div>`).join('')
+    +list('Completed',rows.filter(r=>r.done),'ok',r=>r.done+'×','Nothing yet.')
+    +list('Skipped',rows.filter(r=>r.miss),'no',r=>r.miss+'×','Nothing skipped.')
+    +list('Improving',rows.filter(r=>r.up),'ok',()=>'↑ Better lately','No change to show yet.')
+    +list('Needs work',rows.filter(r=>r.pct<60),'no',r=>r.pct+'%','All tasks are at 60% or more.');
+}
+function render(){
+  prune();
+  const now=new Date(),today=iso(now),days=weekDays(),T=state.tasks;
+  shown=today;
+  $('date').textContent=now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const f=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  $('range').textContent=f(days[0])+' to '+f(days[6]);
+  const n=T.filter(t=>isDone(today,t.id)).length,p=T.length?Math.round(n/T.length*100):0;
+  $('ring').style.setProperty('--p',p);$('pct').textContent=p+'%';
+  $('today').textContent=T.length?n+' of '+T.length+' done today':'No tasks yet';
+  const total=days.reduce((sum,d)=>sum+T.filter(t=>isDone(iso(d),t.id)).length,0);
+  const wp=T.length?Math.round(total/(T.length*7)*100):0;
+  $('weekTxt').textContent='Week '+wp+'% · '+total+' of '+T.length*7+' check-ins';
+  $('weekBar').style.width=wp+'%';
+  $('tabDays').setAttribute('aria-selected',tab==='days');
+  $('tabReport').setAttribute('aria-selected',tab==='report');
+  if(!picked||picked>today||picked<iso(days[0]))picked=today;
+  $('week').innerHTML=tab==='days'?dayView(days,today):reportView(days,today);
+  $('list').innerHTML=T.map(t=>{const d=isDone(today,t.id);
+    return `<div class="card task${d?' done':''}"><button class="check" data-act="check" data-id="${t.id}" aria-pressed="${d}" aria-label="Done: ${esc(t.name)}">${d?'✓':''}</button>
+    <div class="name"><span>${esc(t.name)}</span><small>${esc(t.cat)}</small></div>
+    <button class="icon" data-act="edit" data-id="${t.id}" aria-label="Edit ${esc(t.name)}">✎</button>
+    <button class="icon" data-act="del" data-id="${t.id}" aria-label="Delete ${esc(t.name)}">🗑</button></div>`}).join('')
+  ||`<div class="card empty"><div>Start with one of these, or add your own.</div>${[['Workout','Body'],['Read 20 pages','Mind'],['Deep work','Work'],['Sleep by 11','Discipline']].map(([a,b])=>`<button class="chip" data-act="quick" data-name="${a}" data-cat="${b}">＋ ${a}</button>`).join('')}</div>`;
+}
+const newTask=(name,cat)=>state.tasks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,cat});
+function openForm(t){
+  editing=t?t.id:null;$('dlgTitle').textContent=t?'Edit task':'New task';
+  $('fName').value=t?t.name:'';$('fCat').value=t?t.cat:'Body';$('dlg').showModal();
+}
+document.querySelector('main').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  if(shown!==iso(new Date())){render();return}
+  const {act,id,day}=b.dataset,i=state.tasks.findIndex(t=>t.id===id);
+  if(act==='check')toggle(shown,id);
+  if(act==='day')toggle(day,id);
+  if(act==='tab'){tab=b.dataset.tab;render()}
+  if(act==='pick'){picked=day;render()}
+  if(act==='edit')openForm(state.tasks[i]);
+  if(act==='quick'){newTask(b.dataset.name,b.dataset.cat);save();render()}
+  if(act==='del'){
+    removed={task:state.tasks.splice(i,1)[0],i};save();render();
+    $('snack').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('snack').hidden=true,6000);
+  }
+});
+$('undo').onclick=()=>{if(removed){state.tasks.splice(removed.i,0,removed.task);removed=null;save();render()}$('snack').hidden=true};
+$('add').onclick=()=>openForm();
+$('cancel').onclick=()=>$('dlg').close();
+$('form').onsubmit=e=>{
+  e.preventDefault();const name=$('fName').value.trim(),cat=$('fCat').value;if(!name)return;
+  const t=state.tasks.find(x=>x.id===editing);
+  t?Object.assign(t,{name,cat}):newTask(name,cat);
+  save();$('dlg').close();render();
+};
+const tick=()=>{if(shown!==iso(new Date()))render()};
+setInterval(tick,15000);document.addEventListener('visibilitychange',tick);
+addEventListener('storage',()=>{load();render()});
+load();render();
+</script>
+</body>
+</html>
